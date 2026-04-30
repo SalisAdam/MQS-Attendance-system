@@ -1,0 +1,8 @@
+{
+    "dejavu sans": {
+        "bold": "C:\\xampp\\htdocs\\MQS_ATT\\vendor\\dompdf\\vendor\\dompdf\\dompdf\/lib\/fonts\/DejaVuSans-Bold",
+        "bold_italic": "C:\\xampp\\htdocs\\MQS_ATT\\vendor\\dompdf\\vendor\\dompdf\\dompdf\/lib\/fonts\/DejaVuSans-BoldOblique",
+        "italic": "C:\\xampp\\htdocs\\MQS_ATT\\vendor\\dompdf\\vendor\\dompdf\\dompdf\/lib\/fonts\/DejaVuSans-Oblique",
+        "normal": "dejavu_sans_normal_eb869abbc727fa2a3c1ef8942da10332"
+    }
+}

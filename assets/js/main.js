@@ -9,6 +9,9 @@ document.addEventListener('DOMContentLoaded', function() {
     initConfirmDialogs();
     initSearch();
     initDatePicker();
+    initTableLabels();
+    initMobileTableCardView();
+    initTableScrollIndicators();
 });
 
 function initSidebar() {
@@ -253,4 +256,58 @@ function printElement(elementId) {
         printWindow.document.close();
         printWindow.print();
     }
+}
+
+function initTableLabels() {
+    const tables = document.querySelectorAll('.table-custom:not(.card-view)');
+    
+    tables.forEach(table => {
+        const headers = table.querySelectorAll('thead th');
+        const headerTexts = Array.from(headers).map(h => h.textContent.trim());
+        
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            cells.forEach((cell, index) => {
+                if (headerTexts[index]) {
+                    cell.setAttribute('data-label', headerTexts[index]);
+                }
+            });
+        });
+    });
+}
+
+function initMobileTableCardView() {
+    function checkViewport() {
+        const tables = document.querySelectorAll('.table-custom');
+        
+        if (window.innerWidth <= 480) {
+            tables.forEach(table => {
+                if (!table.classList.contains('card-view')) {
+                    table.classList.add('card-view');
+                }
+            });
+        } else {
+            tables.forEach(table => {
+                table.classList.remove('card-view');
+            });
+        }
+    }
+    
+    checkViewport();
+    window.addEventListener('resize', checkViewport);
+}
+
+function initTableScrollIndicators() {
+    const tableResponsiveDivs = document.querySelectorAll('.table-responsive');
+    
+    tableResponsiveDivs.forEach(div => {
+        div.addEventListener('scroll', function() {
+            if (this.scrollLeft > 0) {
+                this.classList.add('scrolled');
+            } else {
+                this.classList.remove('scrolled');
+            }
+        });
+    });
 }

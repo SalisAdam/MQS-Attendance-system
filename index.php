@@ -15,13 +15,13 @@ $db = Database::getInstance();
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="MQS-ATT | MU'assasah Qur'anic School Attendance System">
     <meta name="twitter:description" content="Internal attendance management system for MQS">
-    <link rel="canonical" href="http://localhost/MQS_ATT">
+    <link rel="canonical" href="<?php echo 'https://' . ($_SERVER['HTTP_HOST'] ?? 'mqsatt.42web.io') . ($_SERVER['REQUEST_URI'] ?? '/'); ?>">
     <title>MQS-ATT | Primary School Attendance System</title>
     
     <!-- Bootstrap 5 CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Custom CSS -->
@@ -389,8 +389,21 @@ $db = Database::getInstance();
                         <p class="mb-0 text-white-50 small">MU'assasah Qur'anic School, Damaturu, Yobe state</p>
                     </div>
                 </div>
-                <p class="mb-0 text-white-50 small">
-                    &copy; 2026 MQS-ATT. All rights reserved. Powered by Buniox tech solutions</p>
+                <div class="text-center text-md-start">
+                    <div class="social-links d-flex justify-content-center justify-content-md-start gap-3 mb-2">
+                        <a href="#" class="social-icon" target="_blank" aria-label="Facebook">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="social-icon" target="_blank" aria-label="WhatsApp">
+                            <i class="fab fa-whatsapp"></i>
+                        </a>
+                        <a href="#" class="social-icon" target="_blank" aria-label="Twitter">
+                            <i class="fab fa-x-twitter"></i>
+                        </a>
+                    </div>
+                    <p class="mb-0 text-white-50 small">
+                        &copy; 2026 MQS-ATT. All rights reserved. Powered by Buniox tech solutions</p>
+                </div>
             </div>
         </div>
     </footer>

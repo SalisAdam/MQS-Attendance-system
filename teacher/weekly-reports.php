@@ -75,29 +75,137 @@ if ($students) {
 }
 
 if (isset($_GET['pdf'])) {
-    require_once __DIR__ . '/../vendor/dompdf/autoload.inc.php';
-    $html = '<h1 style="text-align:center;">MU\'ASSASAH QUR\'ANIC SCHOOL,DAMATURU</h1>';
-    $html .= '<h2 style="text-align:center;">DON ETIBET BRANCH, YOBE STATE</h2>';
-    $html .= '<h3 style="text-align:center;">Weekly Attendance Reports</h3>';
-    $html .= '<h4 style="text-align:center;">' . htmlspecialchars($classInfo['class_name'] ?? '') . ' - Week of ' . date('M d, Y', strtotime($friday)) . ' to ' . date('M d, Y', strtotime($sunday)) . '</h4>';
-    $html .= '<table border="1" style="width:100%; border-collapse:collapse; margin-top:20px;">';
-    $html .= '<thead><tr><th style="padding:8px;">Student ID</th><th style="padding:8px;">Name</th><th style="padding:8px;">Friday</th><th style="padding:8px;">Saturday</th><th style="padding:8px;">Sunday</th></tr></thead><tbody>';
+    require_once __DIR__ . '/../vendor/dompdf-config.php';
+
+    $className = htmlspecialchars($classInfo['class_name'] ?? 'All Classes');
+    $weekFrom = date('M d, Y', strtotime($friday));
+    $weekTo = date('M d, Y', strtotime($sunday));
+    $generatedDate = date('F d, Y h:i A');
+
+    $tableRows = '';
     foreach ($reportData as $row) {
-        $html .= '<tr>';
-        $html .= '<td style="padding:8px;">' . htmlspecialchars($row['student_id']) . '</td>';
-        $html .= '<td style="padding:8px;">' . htmlspecialchars($row['name']) . '</td>';
-        $html .= '<td style="padding:8px; text-align:center;">' . $row['Friday'] . '</td>';
-        $html .= '<td style="padding:8px; text-align:center;">' . $row['Saturday'] . '</td>';
-        $html .= '<td style="padding:8px; text-align:center;">' . $row['Sunday'] . '</td>';
-        $html .= '</tr>';
+        $tableRows .= '<tr>';
+        $tableRows .= '<td>' . htmlspecialchars($row['student_id']) . '</td>';
+        $tableRows .= '<td><strong>' . htmlspecialchars($row['name']) . '</strong></td>';
+        $tableRows .= '<td class="center">' . $row['Friday'] . '</td>';
+        $tableRows .= '<td class="center">' . $row['Saturday'] . '</td>';
+        $tableRows .= '<td class="center">' . $row['Sunday'] . '</td>';
+        $tableRows .= '</tr>';
     }
-    $html .= '</tbody></table>';
-    $html .= '<p style="text-align:left; margin-top:20px;">Generated on: ' . date('F d, Y') . '</p>';
-    $dompdf = new Dompdf\Dompdf();
+
+    $html = <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Weekly Attendance Report</title>
+    <style>
+        @page {
+            margin: 15mm 10mm 15mm 10mm;
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 9px;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #1a365d;
+        }
+        .school-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #1a365d;
+            margin: 0 0 2px 0;
+        }
+        .subheading {
+            font-size: 10px;
+            color: #555;
+            margin: 0 0 6px 0;
+        }
+        .report-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #1a365d;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .week-info {
+            text-align: center;
+            font-size: 11px;
+            margin: 8px 0 12px 0;
+            color: #333;
+        }
+        table.weekly {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table.weekly th,
+        table.weekly td {
+            border: 1px solid #ccc;
+            padding: 5px 8px;
+            text-align: left;
+            font-size: 9px;
+        }
+        table.weekly th {
+            background-color: #1a365d;
+            color: #fff;
+            font-weight: bold;
+        }
+        table.weekly th.center,
+        table.weekly td.center {
+            text-align: center;
+        }
+        table.weekly tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .footer {
+            margin-top: 15px;
+            text-align: right;
+            font-size: 8px;
+            color: #888;
+            border-top: 1px solid #ddd;
+            padding-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="school-name">MU'ASSASAH QUR'ANIC SCHOOL, DAMATURU</div>
+        <div class="subheading">Sabon Pegi, Yobe State</div>
+        <div class="report-title">Weekly Attendance Report</div>
+    </div>
+    <div class="week-info">
+        <strong>{$className}</strong> — Week of {$weekFrom} to {$weekTo}
+    </div>
+    <table class="weekly">
+        <thead>
+            <tr>
+                <th style="width: 15%;">Student ID</th>
+                <th style="width: 40%;">Name</th>
+                <th class="center" style="width: 15%;">Friday</th>
+                <th class="center" style="width: 15%;">Saturday</th>
+                <th class="center" style="width: 15%;">Sunday</th>
+            </tr>
+        </thead>
+        <tbody>
+            {$tableRows}
+        </tbody>
+    </table>
+    <div class="footer">Generated on: {$generatedDate}</div>
+</body>
+</html>
+HTML;
+
     $dompdf->loadHtml($html);
     $dompdf->setPaper('A4', 'landscape');
     $dompdf->render();
-    $dompdf->stream('weekly_report.pdf');
+    $dompdf->stream('weekly_report_' . ($classInfo['class_name'] ?? 'all') . '.pdf');
     exit;
 }
 ?>

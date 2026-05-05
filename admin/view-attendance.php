@@ -37,12 +37,34 @@ $students = $db->fetchAll("
 ", [$attendanceId]);
 
 if (isset($_GET['download']) && $_GET['download'] === 'pdf') {
-    require_once __DIR__ . '/../vendor/dompdf/autoload.inc.php';
+    require_once __DIR__ . '/../vendor/dompdf-config.php';
 
-    $fontPath = realpath(__DIR__ . '/../vendor/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf');
-    if ($fontPath) {
-        $fontPath = str_replace('\\', '/', $fontPath);
+    $rowHtml = '';
+    foreach ($students as $student) {
+        $statusClass = strtolower($student['status']);
+        $statusLabel = ucfirst($student['status']);
+        $remarks = !empty($student['remarks']) ? htmlspecialchars($student['remarks']) : '-';
+        $rowHtml .= '<tr>' .
+            '<td>' . htmlspecialchars($student['student_id'] ?? 'N/A') . '</td>' .
+            '<td>' . htmlspecialchars($student['name']) . '</td>' .
+            '<td>' . ucfirst(htmlspecialchars($student['gender'])) . '</td>' .
+            '<td class="' . $statusClass . '">' . $statusLabel . '</td>' .
+            '<td>' . $remarks . '</td>' .
+        '</tr>';
     }
+
+    $presentCount = count(array_filter($students, fn($s) => $s['status'] === 'present'));
+    $absentCount = count(array_filter($students, fn($s) => $s['status'] === 'absent'));
+    $lateCount = count(array_filter($students, fn($s) => $s['status'] === 'late'));
+    $sickCount = count(array_filter($students, fn($s) => $s['status'] === 'sick'));
+    $totalCount = count($students);
+
+    $reportDate = date('F d, Y', strtotime($attendance['date']));
+    $reportDay = htmlspecialchars($attendance['day']);
+    $reportClass = htmlspecialchars($attendance['class_name']);
+    $reportTeacher = htmlspecialchars($attendance['teacher_name']);
+    $reportTime = date('h:i A', strtotime($attendance['time_submitted']));
+    $generatedDate = date('F d, Y h:i A');
 
     $html = <<<HTML
 <!DOCTYPE html>
@@ -51,102 +73,151 @@ if (isset($_GET['download']) && $_GET['download'] === 'pdf') {
     <meta charset="UTF-8">
     <title>Attendance Report</title>
     <style>
-        @font-face {
-            font-family: 'DejaVu Sans';
-            font-style: normal;
-            font-weight: normal;
-            src: url('file://{$fontPath}') format('truetype');
+        @page {
+            margin: 20mm 15mm 20mm 15mm;
         }
-        body { font-family: 'DejaVu Sans', sans-serif; margin: 40px; }
-        .header { text-align: center; margin-bottom: 30px; }
-        .school-name { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
-        .school-name.arabic { direction: rtl; unicode-bidi: embed; }
-        .subheading { font-size: 16px; margin-bottom: 20px; }
-        .info { margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid #000; padding: 8px; text-align: left; }
-        th { background-color: #f0f0f0; }
-        .present { color: green; }
-        .absent { color: red; }
-        .late { color: orange; }
-        .footer { margin-top: 30px; text-align: right; }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 10px;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #1a365d;
+        }
+        .school-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1a365d;
+            margin: 0 0 3px 0;
+        }
+        .subheading {
+            font-size: 11px;
+            color: #555;
+            margin: 0 0 3px 0;
+        }
+        .report-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #1a365d;
+            margin: 8px 0 0 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .info-table {
+            width: 100%;
+            margin-bottom: 12px;
+            border-collapse: collapse;
+        }
+        .info-table td {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            font-size: 10px;
+        }
+        .info-table td.label {
+            font-weight: bold;
+            background: #f5f5f5;
+            width: 20%;
+            color: #1a365d;
+        }
+        .info-table td.value {
+            width: 30%;
+        }
+        table.attendance {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table.attendance th,
+        table.attendance td {
+            border: 1px solid #ccc;
+            padding: 6px 8px;
+            text-align: left;
+            font-size: 10px;
+        }
+        table.attendance th {
+            background-color: #1a365d;
+            color: #fff;
+            font-weight: bold;
+        }
+        table.attendance tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .present { color: #28a745; font-weight: bold; }
+        .absent { color: #dc3545; font-weight: bold; }
+        .late { color: #e67e22; font-weight: bold; }
+        .sick { color: #17a2b8; font-weight: bold; }
+        .summary {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            font-size: 10px;
+        }
+        .summary strong {
+            color: #1a365d;
+        }
+        .footer {
+            margin-top: 20px;
+            text-align: right;
+            font-size: 9px;
+            color: #888;
+            border-top: 1px solid #ddd;
+            padding-top: 8px;
+        }
     </style>
 </head>
 <body>
     <div class="header">
         <div class="school-name">MU'ASSASAH QUR'ANIC SCHOOL, DAMATURU</div>
-        <div class="subheading">SABON PEGI, YOBE STATE</div>
-        <p>ATTENDANCE REPORT</p>
+        <div class="subheading">Sabon Pegi, Yobe State</div>
+        <div class="report-title">Attendance Report</div>
     </div>
-    <div class="info">
-        <p><strong>Date:</strong> {{DATE}}</p>
-        <p><strong>Class:</strong> {{CLASS}}</p>
-        <p><strong>Teacher:</strong> {{TEACHER}}</p>
-    </div>
-    <table>
+    <table class="info-table">
+        <tr>
+            <td class="label">Date</td>
+            <td class="value">{$reportDate}</td>
+            <td class="label">Day</td>
+            <td class="value">{$reportDay}</td>
+        </tr>
+        <tr>
+            <td class="label">Class</td>
+            <td class="value">{$reportClass}</td>
+            <td class="label">Time Submitted</td>
+            <td class="value">{$reportTime}</td>
+        </tr>
+        <tr>
+            <td class="label">Teacher</td>
+            <td class="value" colspan="3">{$reportTeacher}</td>
+        </tr>
+    </table>
+    <table class="attendance">
         <thead>
             <tr>
-                <th>Student ID</th>
-                <th>Name</th>
-                <th>Gender</th>
-                <th>Status</th>
+                <th style="width: 15%;">Student ID</th>
+                <th style="width: 35%;">Name</th>
+                <th style="width: 15%;">Gender</th>
+                <th style="width: 15%;">Status</th>
+                <th style="width: 20%;">Remarks</th>
             </tr>
         </thead>
         <tbody>
-            {{ROWS}}
+            {$rowHtml}
         </tbody>
     </table>
-    <div class="info" style="margin-top: 20px;">
-        <p><strong>Summary:</strong></p>
-        <p>Present: {{PRESENT}} | Absent: {{ABSENT}} | Late: {{LATE}} | Total: {{TOTAL}}</p>
+    <div class="summary">
+        <strong>Summary:</strong>
+        Present: {$presentCount} | Absent: {$absentCount} | Late: {$lateCount} | Sick: {$sickCount} | Total: {$totalCount}
     </div>
-    <div class="footer">
-        <p>Generated on: {{GENERATED}}</p>
-    </div>
+    <div class="footer">Generated on: {$generatedDate}</div>
 </body>
 </html>
 HTML;
 
-    $rowHtml = '';
-    foreach ($students as $student) {
-        $statusClass = htmlspecialchars(strtolower($student['status']));
-        $statusLabel = htmlspecialchars(ucfirst($student['status']));
-        $rowHtml .= '<tr>' .
-            '<td>' . htmlspecialchars($student['student_id'] ?? 'N/A') . '</td>' .
-            '<td>' . htmlspecialchars($student['name']) . '</td>' .
-            '<td>' . htmlspecialchars(ucfirst($student['gender'])) . '</td>' .
-            '<td class="' . $statusClass . '">' . $statusLabel . '</td>' .
-        '</tr>';
-    }
-
-    $presentCount = count(array_filter($students, fn($s) => $s['status'] === 'present'));
-    $absentCount = count(array_filter($students, fn($s) => $s['status'] === 'absent'));
-    $lateCount = count(array_filter($students, fn($s) => $s['status'] === 'late'));
-    $totalCount = count($students);
-
-    $html = str_replace([
-        '{{DATE}}',
-        '{{CLASS}}',
-        '{{TEACHER}}',
-        '{{ROWS}}',
-        '{{PRESENT}}',
-        '{{ABSENT}}',
-        '{{LATE}}',
-        '{{TOTAL}}',
-        '{{GENERATED}}'
-    ], [
-        date('F d, Y', strtotime($attendance['date'])),
-        htmlspecialchars($attendance['class_name']),
-        htmlspecialchars($attendance['teacher_name']),
-        $rowHtml,
-        $presentCount,
-        $absentCount,
-        $lateCount,
-        $totalCount,
-        date('F d, Y h:i A')
-    ], $html);
-
-    $dompdf = new Dompdf\Dompdf();
     $dompdf->loadHtml($html);
     $dompdf->setPaper('A4', 'portrait');
     $dompdf->render();

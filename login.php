@@ -24,10 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = $auth->login($email, $password);
         if ($result['success']) {
             if ($result['role'] === 'admin') {
-                header('Location: /MQS_ATT/admin/dashboard.php');
+                header('Location: ' . BASE_PATH . '/admin/dashboard.php');
                 exit;
             } else {
-                header('Location: /MQS_ATT/teacher/dashboard.php');
+                header('Location: ' . BASE_PATH . '/teacher/dashboard.php');
                 exit;
             }
         } else {

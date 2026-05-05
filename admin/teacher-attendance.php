@@ -16,8 +16,8 @@ $message = '';
 $messageType = '';
 
 if (isset($_GET['download_pdf']) && $_GET['download_pdf'] === '1' && $teacherId > 0) {
-    require_once __DIR__ . '/../vendor/dompdf/autoload.inc.php';
-    
+    require_once __DIR__ . '/../vendor/dompdf-config.php';
+
     $teacherInfo = $db->fetchOne("SELECT * FROM users WHERE id = ?", [$teacherId]);
     
     $records = $db->fetchAll("
@@ -27,71 +27,141 @@ if (isset($_GET['download_pdf']) && $_GET['download_pdf'] === '1' && $teacherId 
         WHERE ta.teacher_id = ? AND ta.date BETWEEN ? AND ?
         ORDER BY ta.date DESC, ta.time_submitted DESC
     ", [$teacherId, $dateFrom, $dateTo]);
-    
-    $html = '<!DOCTYPE html>
-    <html>
-    <head>
-        <meta charset="UTF-8">
-        <title>Teacher Attendance Report</title>
-        <style>
-            body { font-family: Arial, sans-serif; font-size: 12px; }
-            .header { text-align: center; margin-bottom: 5px; }
-            .header h1 { margin: 0; font-size: 18px; }
-            .header h2 { margin: 0; font-size: 14px; color: #444; }
-            .header h3 { margin: 5px 0 20px 0; font-size: 14px; }
-            .info { text-align: left; margin-bottom: 20px; padding: 10px; background: #f5f5f5; border-left: 3px solid #4a5568; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #4a5568; color: white; }
-            tr:nth-child(even) { background-color: #f9f9f9; }
-            .present { color: #22c55e; font-weight: bold; }
-            .late { color: #f59e0b; font-weight: bold; }
-            .absent { color: #ef4444; font-weight: bold; }
-            .footer { margin-top: 20px; text-align: center; font-size: 10px; color: #999; }
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h1>MU&#039;ASSASAH QUR&#039;ANIC DAMATURU</h1>
-            <h2>DON ETIEBET BRANCH, YOBE STATE</h2>
-            <h3>Teacher Attendance Report</h3>
-        </div>
-        <div class="info">
-            <strong>Teacher:</strong> ' . htmlspecialchars($teacherInfo['name']) . '<br>
-            <strong>Period:</strong> ' . date('M d, Y', strtotime($dateFrom)) . ' - ' . date('M d, Y', strtotime($dateTo)) . '
-        </div>
-        <table>
-            <tr>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Teacher\'s Status</th>
-                <th>Admin Decision</th>
-                <th>Complaint</th>
-            </tr>';
-    
+
+    $tableRows = '';
     foreach ($records as $record) {
         $adminDec = $record['admin_decision'] ?? $record['teacher_status'];
-        $html .= '
+        $complaint = !empty($record['complaint']) ? htmlspecialchars($record['complaint']) : '-';
+        $tableRows .= '
             <tr>
                 <td>' . date('M d, Y', strtotime($record['date'])) . '</td>
                 <td>' . date('h:i A', strtotime($record['time_submitted'])) . '</td>
                 <td class="' . $record['teacher_status'] . '">' . ucfirst($record['teacher_status']) . '</td>
                 <td class="' . $adminDec . '">' . ucfirst($adminDec) . '</td>
-                <td>' . htmlspecialchars($record['complaint'] ?? '-') . '</td>
+                <td>' . $complaint . '</td>
             </tr>';
     }
-    
-    $html .= '
-        </table>
-        <div class="footer">
-            Generated on ' . date('F d, Y h:i A') . ' | MQS-ATT System
-        </div>
-    </body>
-    </html>';
-    
-    $dompdf = new Dompdf\Dompdf();
+
+    $teacherName = htmlspecialchars($teacherInfo['name']);
+    $periodFrom = date('M d, Y', strtotime($dateFrom));
+    $periodTo = date('M d, Y', strtotime($dateTo));
+    $generatedDate = date('F d, Y h:i A');
+
+    $html = <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Teacher Attendance Report</title>
+    <style>
+        @page {
+            margin: 15mm 10mm 15mm 10mm;
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 9px;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #1a365d;
+        }
+        .school-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #1a365d;
+            margin: 0 0 2px 0;
+        }
+        .subheading {
+            font-size: 10px;
+            color: #555;
+            margin: 0 0 6px 0;
+        }
+        .report-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #1a365d;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .info-box {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-left: 3px solid #1a365d;
+            font-size: 10px;
+        }
+        .info-box strong {
+            color: #1a365d;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table th,
+        table td {
+            border: 1px solid #ccc;
+            padding: 5px 8px;
+            text-align: left;
+            font-size: 9px;
+        }
+        table th {
+            background-color: #1a365d;
+            color: #fff;
+            font-weight: bold;
+        }
+        table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .present { color: #22c55e; font-weight: bold; }
+        .late { color: #f59e0b; font-weight: bold; }
+        .absent { color: #ef4444; font-weight: bold; }
+        .footer {
+            margin-top: 15px;
+            text-align: right;
+            font-size: 8px;
+            color: #888;
+            border-top: 1px solid #ddd;
+            padding-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="school-name">MU'ASSASAH QUR'ANIC SCHOOL, DAMATURU</div>
+        <div class="subheading">Sabon Pegi, Yobe State</div>
+        <div class="report-title">Teacher Attendance Report</div>
+    </div>
+    <div class="info-box">
+        <strong>Teacher:</strong> {$teacherName}<br>
+        <strong>Period:</strong> {$periodFrom} — {$periodTo}
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 20%;">Date</th>
+                <th style="width: 15%;">Time</th>
+                <th style="width: 15%;">Teacher's Status</th>
+                <th style="width: 15%;">Admin Decision</th>
+                <th style="width: 35%;">Complaint</th>
+            </tr>
+        </thead>
+        <tbody>
+            {$tableRows}
+        </tbody>
+    </table>
+    <div class="footer">Generated on: {$generatedDate} | MQS-ATT System</div>
+</body>
+</html>
+HTML;
+
     $dompdf->loadHtml($html);
-    $dompdf->setPaper('A4', 'landscape');
+    $dompdf->setPaper('A4', 'portrait');
     $dompdf->render();
     
     $filename = 'attendance_' . str_replace(' ', '_', $teacherInfo['name']) . '_' . date('Ymd') . '.pdf';
@@ -196,8 +266,8 @@ $stats = [
                                 <i class="fas fa-search me-2"></i>Filter
                             </button>
                             <?php if ($teacherId > 0): ?>
-                            <a href="?date_from=<?php echo $dateFrom; ?>&date_to=<?php echo $dateTo; ?>&teacher_id=<?php echo $teacherId; ?>&download_pdf=1" class="btn btn-outline-secondary btn-sm ms-2">
-                                <i class="fas fa-download me-1"></i>PDF
+                            <a href="?date_from=<?php echo $dateFrom; ?>&date_to=<?php echo $dateTo; ?>&teacher_id=<?php echo $teacherId; ?>&download_pdf=1" class="btn btn-primary-custom ms-2">
+                                <i class="fas fa-download me-2"></i>Download Report
                             </a>
                             <?php endif; ?>
                         </div>

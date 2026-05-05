@@ -1,14 +1,14 @@
 <?php
 session_start();
-require_once 'config/db.php';
+require_once __DIR__ . '/config/db.php';
 
 $userRole = $_SESSION['user_role'] ?? '';
 session_unset();
 session_destroy();
 
 if ($userRole === 'teacher') {
-    header('Location: /MQS_ATT/teacher/login.php');
+    header('Location: ' . BASE_PATH . '/teacher/login.php');
 } else {
-    header('Location: /MQS_ATT/login.php');
+    header('Location: ' . BASE_PATH . '/login.php');
 }
 exit;

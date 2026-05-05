@@ -4,6 +4,27 @@
  * MQS-ATT: Primary School Attendance Management System
  */
 
+// Detect base path dynamically (works on both XAMPP and InfinityFree)
+if (!defined('BASE_PATH')) {
+    $scriptPath = $_SERVER['SCRIPT_NAME'] ?? '/';
+    
+    // Get the base directory (remove script name)
+    $detectedBase = dirname($scriptPath);
+    
+    // If we're inside admin/ or teacher/ folder, go up one level
+    $pathParts = explode('/', trim($scriptPath, '/'));
+    if (count($pathParts) > 1 && in_array($pathParts[1], ['admin', 'teacher', 'config', 'includes', 'assets'])) {
+        $detectedBase = '/' . $pathParts[0];
+    }
+    
+    // Handle root case
+    if ($detectedBase === '/' || $detectedBase === '.' || $detectedBase === '\\' || $detectedBase === '') {
+        $detectedBase = '';
+    }
+
+    define('BASE_PATH', $detectedBase);
+}
+
 class Database {
     private $host = 'localhost';
     private $db_name = 'mqs_att';

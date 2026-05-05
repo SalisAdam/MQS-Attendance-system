@@ -79,7 +79,7 @@ $_SESSION['user_id'] = $user['id'];
 
     public function requireAuth() {
         if (!$this->isLoggedIn()) {
-            header('Location: /MQS_ATT/login.php');
+            header('Location: ' . BASE_PATH . '/login.php');
             exit;
         }
     }
@@ -87,7 +87,7 @@ $_SESSION['user_id'] = $user['id'];
     public function requireAdmin() {
         $this->requireAuth();
         if (!$this->isAdmin()) {
-            header('Location: /MQS_ATT/teacher/dashboard.php');
+            header('Location: ' . BASE_PATH . '/teacher/dashboard.php');
             exit;
         }
     }
@@ -95,7 +95,7 @@ $_SESSION['user_id'] = $user['id'];
     public function requireTeacher() {
         $this->requireAuth();
         if (!$this->isTeacher()) {
-            header('Location: /MQS_ATT/admin/dashboard.php');
+            header('Location: ' . BASE_PATH . '/admin/dashboard.php');
             exit;
         }
     }
@@ -127,7 +127,7 @@ function isTeacher() {
 
 function requireLogin() {
     if (!isLoggedIn()) {
-        header('Location: /MQS_ATT/login.php');
+        header('Location: ' . BASE_PATH . '/login.php');
         exit;
     }
 }
@@ -135,7 +135,7 @@ function requireLogin() {
 function requireAdmin() {
     requireLogin();
     if (!isAdmin()) {
-        header('Location: /MQS_ATT/teacher/dashboard.php');
+        header('Location: ' . BASE_PATH . '/teacher/dashboard.php');
         exit;
     }
 }
@@ -143,7 +143,7 @@ function requireAdmin() {
 function requireTeacher() {
     requireLogin();
     if (!isTeacher()) {
-        header('Location: /MQS_ATT/admin/dashboard.php');
+        header('Location: ' . BASE_PATH . '/admin/dashboard.php');
         exit;
     }
 }

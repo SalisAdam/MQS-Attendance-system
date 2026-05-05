@@ -15,7 +15,7 @@ define('SESSION_TIMEOUT', 3600);
 if (isset($_SESSION['login_time']) && (time() - $_SESSION['login_time'] > SESSION_TIMEOUT)) {
     session_unset();
     session_destroy();
-    header('Location: /MQS_ATT/login.php?timeout=1');
+    header('Location: ' . BASE_PATH . '/login.php?timeout=1');
     exit;
 }
 
